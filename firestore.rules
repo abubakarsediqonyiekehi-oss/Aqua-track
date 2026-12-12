@@ -1,0 +1,137 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: deny all reads and writes by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidHydrationSettings(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.dailyGoalMl is int &&
+             data.dailyGoalMl >= 500 &&
+             data.dailyGoalMl <= 10000 &&
+             data.remindersEnabled is bool &&
+             data.reminderIntervalMinutes is int &&
+             data.reminderIntervalMinutes >= 15 &&
+             data.reminderIntervalMinutes <= 480 &&
+             data.activeStartMinutes is int &&
+             data.activeStartMinutes >= 0 &&
+             data.activeStartMinutes <= 1439 &&
+             data.activeEndMinutes is int &&
+             data.activeEndMinutes >= 0 &&
+             data.activeEndMinutes <= 1439 &&
+             data.pauseWhenGoalMet is bool &&
+             data.preferredUnit is string &&
+             data.preferredUnit in ['ML', 'OZ'] &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             (!('updatedAt' in data) || (data.updatedAt is timestamp && data.updatedAt <= request.time));
+    }
+
+    function isValidIntakeLog(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.amountMl is int &&
+             data.amountMl >= 1 &&
+             data.amountMl <= 5000 &&
+             data.beverageType is string &&
+             data.beverageType in ['WATER', 'SPARKLING', 'TEA', 'INFUSED'] &&
+             data.dateKey is string &&
+             data.dateKey.size() == 10 &&
+             data.dateKey.matches('^\\d{4}-\\d{2}-\\d{2}$') &&
+             data.loggedAtMillis is int &&
+             data.loggedAtMillis >= 0 &&
+             (!('note' in data) || (data.note is string && data.note.size() <= 100)) &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             (!('updatedAt' in data) || (data.updatedAt is timestamp && data.updatedAt <= request.time));
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'dailyGoalMl', 'remindersEnabled',
+                         'reminderIntervalMinutes', 'activeStartMinutes',
+                         'activeEndMinutes', 'pauseWhenGoalMet',
+                         'preferredUnit', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'dailyGoalMl', 'remindersEnabled',
+                         'reminderIntervalMinutes', 'activeStartMinutes',
+                         'activeEndMinutes', 'pauseWhenGoalMet',
+                         'preferredUnit', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidHydrationSettings(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidHydrationSettings(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'dailyGoalMl', 'remindersEnabled',
+                         'reminderIntervalMinutes', 'activeStartMinutes',
+                         'activeEndMinutes', 'pauseWhenGoalMet',
+                         'preferredUnit', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /intake_logs/{logId} {
+        allow get: if isOwner(userId) && isValidId(logId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(logId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'amountMl', 'beverageType',
+                           'dateKey', 'loggedAtMillis', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'amountMl', 'beverageType',
+                           'dateKey', 'loggedAtMillis', 'note',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidIntakeLog(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(logId) &&
+                         isValidIntakeLog(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'amountMl', 'beverageType', 'dateKey',
+                           'loggedAtMillis', 'note', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(logId);
+      }
+    }
+  }
+}

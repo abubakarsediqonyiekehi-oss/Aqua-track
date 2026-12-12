@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<resources>
+    <string name="firestore_database_id" translatable="false">ai-studio-android-aquatrac-d5f75d83-8cc2-4111-832f-a7aec8c723d0</string>
+    <string name="recaptcha_site_key" translatable="false">6LdVrkUuAAAAAE0vvocfF1u2ic8aZcoNguYoWVMK</string>
+</resources>

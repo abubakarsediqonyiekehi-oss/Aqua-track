@@ -1,0 +1,17 @@
+<resources>
+    <string name="app_name">AquaTrack</string>
+    <string name="tagline_hydration">Stay refreshed, one sip at a time</string>
+    <string name="sign_in_with_google">Sign in with Google</string>
+    <string name="sign_out">Sign out</string>
+    <string name="nav_today">Today</string>
+    <string name="nav_history">History</string>
+    <string name="nav_ai_bot">AI Bot</string>
+    <string name="nav_games">Games</string>
+    <string name="nav_reminders">Alerts</string>
+    <string name="daily_goal_label">Daily Goal</string>
+    <string name="reminders_title">Hydration Reminders</string>
+    <string name="enable_notifications">Enable Notifications</string>
+    <string name="send_test_notification">Send Test Alert</string>
+    <string name="notification_channel_name">Hydration Reminders</string>
+    <string name="notification_channel_desc">Periodic alerts to remind you to drink water during your active hours</string>
+</resources>

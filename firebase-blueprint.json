@@ -1,0 +1,131 @@
+{
+  "entities": {
+    "HydrationSettings": {
+      "title": "HydrationSettings",
+      "description": "User daily hydration target and periodic reminder schedule settings.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID of the owner."
+        },
+        "dailyGoalMl": {
+          "type": "integer",
+          "description": "Daily water intake goal in milliliters (500 to 10000)."
+        },
+        "remindersEnabled": {
+          "type": "boolean",
+          "description": "Whether periodic hydration reminder notifications are enabled."
+        },
+        "reminderIntervalMinutes": {
+          "type": "integer",
+          "description": "Reminder frequency in minutes (15 to 480)."
+        },
+        "activeStartMinutes": {
+          "type": "integer",
+          "description": "Start of daily active reminder window in minutes from midnight (0 to 1439)."
+        },
+        "activeEndMinutes": {
+          "type": "integer",
+          "description": "End of daily active reminder window in minutes from midnight (0 to 1439)."
+        },
+        "pauseWhenGoalMet": {
+          "type": "boolean",
+          "description": "Whether to pause reminders once the daily goal has been met."
+        },
+        "preferredUnit": {
+          "type": "string",
+          "enum": ["ML", "OZ"],
+          "description": "Display unit preference."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on updates."
+        }
+      },
+      "required": [
+        "userId",
+        "dailyGoalMl",
+        "remindersEnabled",
+        "reminderIntervalMinutes",
+        "activeStartMinutes",
+        "activeEndMinutes",
+        "pauseWhenGoalMet",
+        "preferredUnit",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WaterIntakeLog": {
+      "title": "WaterIntakeLog",
+      "description": "Individual logged water or hydrating beverage entry.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID of the owner."
+        },
+        "amountMl": {
+          "type": "integer",
+          "description": "Volume consumed in milliliters (1 to 5000)."
+        },
+        "beverageType": {
+          "type": "string",
+          "enum": ["WATER", "SPARKLING", "TEA", "INFUSED"],
+          "description": "Beverage category."
+        },
+        "dateKey": {
+          "type": "string",
+          "description": "Local calendar date in YYYY-MM-DD format."
+        },
+        "loggedAtMillis": {
+          "type": "integer",
+          "description": "Client epoch timestamp in milliseconds when the drink was consumed."
+        },
+        "note": {
+          "type": "string",
+          "description": "Optional short note (max 100 characters)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on updates."
+        }
+      },
+      "required": [
+        "userId",
+        "amountMl",
+        "beverageType",
+        "dateKey",
+        "loggedAtMillis",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/HydrationSettings"
+      },
+      "description": "Stores each user's hydration goal and customizable reminder preferences."
+    },
+    "/users/{userId}/intake_logs/{logId}": {
+      "schema": {
+        "$ref": "#/entities/WaterIntakeLog"
+      },
+      "description": "Subcollection storing each user's water intake entries."
+    }
+  }
+}
